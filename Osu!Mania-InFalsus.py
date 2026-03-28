@@ -3,6 +3,9 @@ import os
 x4k = {64:1,192:2,320:3,448:4}
 x6k = {42:0,128:1,213:2,298:3,384:4,469:5}
 
+DENOMINATOR = 24
+TRACK_WIDTH = 4
+
 def findLine(lines,t):
     for index,line in enumerate(lines):
         if t in line:
@@ -77,6 +80,9 @@ def getSpeed(length):
     length = abs(length)
     return 100/length
 
+def get_center(l, w):
+    return int((l + w / 2) * TRACK_WIDTH)
+
 ## 根据x坐标提取第几键，带偏移容错
 def choose(nx,xs):
     dis = 999
@@ -112,6 +118,8 @@ def main(filespath,ln=False,sv=False,flick=False):
         notes = getNotes(lines)
         timingPoints = getTimePoints(lines)
         newLines = []
+        flick_last_time = -1
+        flick_last_dir = 4
             
         for timingPoint in timingPoints:
             data = float(timingPoint[1])
@@ -145,8 +153,12 @@ def main(filespath,ln=False,sv=False,flick=False):
                 
             newLines.append((note['time'],newLine))
             
-            if flick:
-                newLine = f"flick({note['time']},1,{x})"
+            if flick and note['time']>flick_last_time:
+                flick_last_time = note['time']
+                flick_last_dir = 16 if flick_last_dir==4 else 4
+                
+                center = get_center(x, 1)
+                newLine = f"flick({note['time']},{center},{DENOMINATOR},{TRACK_WIDTH},{flick_last_dir})"
                 newLines.append((note['time'],newLine))
         
         bpm = getBPM(timingPoints[0][1])
@@ -155,9 +167,12 @@ def main(filespath,ln=False,sv=False,flick=False):
         for line in newLines:
             inFalsus += line[1]+"\n"
             
-        ouputFileName = inputFileName[:-4]+"[Flick].spc"
+        if flick:
+            ouputFileName = inputFileName[:-4]+"[Flick].spc"
+        else:
+            ouputFileName = inputFileName[:-4]+".spc"
         with open(ouputFileName,"w",encoding='utf-8') as fp2:
             fp2.write(inFalsus)
 
-if __name__ == 'main':
-    main("./")
+if __name__ == '__main__':
+    main("./new",flick=True)
